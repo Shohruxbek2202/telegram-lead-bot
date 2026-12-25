@@ -9,7 +9,20 @@ Ixtiyoriy: Google Sheets'ga ham yozadi.
 
 Rasmlardagi ma'lumotlar o'ylab topilgan.
 
-> 🤖 AI agent bilan o'rnatmoqchimisiz? Agentga `AGENTS.md` ni bering.
+## 🤖 Oson yo'l: AI o'zi o'rnatadi, siz tasdiqlaysiz
+
+1. [Claude Code](https://claude.com/claude-code) va Chrome'ga [Claude kengaytmasini](https://claude.com/chrome) o'rnating.
+2. Chrome'da Facebook (Business Manager admini), [Telegram Web](https://web.telegram.org) va [Vercel](https://vercel.com) ga kiring.
+3. Terminalda `claude --chrome` ni oching va shuni yozing:
+
+```
+https://github.com/Shohruxbek2202/telegram-lead-bot ni yuklab ol, AGENTS.md ni o'qi va botni menga o'rnatib ber.
+Meta, Telegram va Vercel'dagi ishlarni Chrome orqali o'zing bajar, har muhim qadamdan oldin mendan tasdiq so'ra.
+```
+
+Agent sahifalarni o'zi ochadi, tugmalarni bosadi va sinov lidini yuboradi. **Sizda qoladigani:** tasdiqlash, login, parol, 2FA kodi va Meta so'rasa hujjat.
+
+Bu usulda tokenlar AI suhbatidan o'tadi. Istamasangiz, ularni `.env` fayliga o'zingiz qo'ying. Meta menyulari tez-tez o'zgaradi, agent to'xtab qolsa, quyidagi qo'lda o'rnatish bo'limiga qarang.
 
 ```
 Lead forma ──(Meta webhook)──▶ /api/meta ──▶ Telegram kartochka [✅ Sifatli][💰 Zakaz berdi][📵 Ko'tarmadi][❌ Sifatsiz]
