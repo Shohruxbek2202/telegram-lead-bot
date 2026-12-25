@@ -3,6 +3,12 @@
 Meta Lead Ads → Telegram guruh → status tugmalari → **Conversions API (Conversion Leads)** → Meta.
 Ixtiyoriy: Google Sheets'ga ham yozadi.
 
+| Yangi lid | Status | Eslatma | Kunlik hisobot |
+|---|---|---|---|
+| ![Yangi lid kartasi](docs/1-yangi-lid.png) | ![Sifatli deb belgilangan karta](docs/2-sifatli.png) | ![Qayta qo'ng'iroq eslatmasi](docs/3-eslatma.png) | ![Kunlik hisobot](docs/4-hisobot.png) |
+
+Rasmlardagi ma'lumotlar o'ylab topilgan.
+
 > 🤖 AI agent bilan o'rnatmoqchimisiz? Agentga `AGENTS.md` ni bering.
 
 ```
