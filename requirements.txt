@@ -1,0 +1,6 @@
+requests>=2.32
+gspread>=6.1
+google-auth>=2.30
+python-dotenv>=1.0
+psycopg[binary]>=3.2
+pillow>=11.0

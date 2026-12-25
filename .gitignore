@@ -1,0 +1,12 @@
+.env
+data/
+*.json
+!package.json
+!vercel.json
+__pycache__/
+.venv/
+.vercel
+.env*
+.DS_Store
+PLAN.md
+.env.vercel

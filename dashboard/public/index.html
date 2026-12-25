@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lidlar hisoboti</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f4f2ee; --paper: #fbfaf7; --ink: #1c1b19; --muted: #77736b; --rule: #dcd8cf; --rule-soft: #e9e6df;
+  --new: #b9b4a9; --contacted: #7f8ea3; --qualified: #2f7d4f; --junk: #c0493a; --sold: #1c1b19;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #151513; --paper: #1b1b19; --ink: #ebe8e1; --muted: #9a958b; --rule: #34332f; --rule-soft: #262523;
+    --new: #5c5a54; --contacted: #7d8ba0; --qualified: #5fb784; --junk: #e0705f; --sold: #ebe8e1; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 "IBM Plex Sans", system-ui, sans-serif; }
+.num, .mono, td.n, th.n { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 32px 16px 64px; }
+
+header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap;
+  padding-bottom: 16px; border-bottom: 2px solid var(--ink); }
+h1 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+.meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: var(--paper); }
+.seg button { font: inherit; font-size: 13px; background: none; border: 0; padding: 6px 12px; color: var(--muted); cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 40px 0 12px; }
+
+/* Solishtirish jadvali */
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--rule-soft); white-space: nowrap; }
+th { font-size: 12px; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--rule); }
+td.n, th.n { text-align: right; }
+.cmp td:first-child { font-weight: 600; }
+.cmp tr.total td { border-top: 1px solid var(--rule); border-bottom: 0; color: var(--muted); }
+.pct { color: var(--muted); font-size: 12px; margin-left: 6px; }
+.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+.scroll { overflow-x: auto; background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; }
+
+/* Mahsulot bloklari */
+.product { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+.product-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.product h3 { margin: 0; font-size: 18px; font-weight: 600; }
+.product .form { color: var(--muted); font-size: 12px; }
+.stats { display: grid; grid-template-columns: repeat(6, 1fr); margin: 18px 0 8px; border-top: 1px solid var(--rule-soft); }
+.stat { padding: 12px 12px 0 0; }
+.stat + .stat { padding-left: 12px; border-left: 1px solid var(--rule-soft); }
+.stat .v { font-size: 26px; font-weight: 500; line-height: 1.1; }
+.stat .l { font-size: 12px; color: var(--muted); margin-top: 2px; }
+@media (max-width: 720px) {
+  .stats { grid-template-columns: repeat(3, 1fr); }
+  .stat:nth-child(4) { border-left: 0; padding-left: 0; }
+}
+.split { height: 8px; display: flex; border-radius: 2px; overflow: hidden; background: var(--rule-soft); margin: 14px 0 4px; }
+.split i { display: block; height: 100%; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 8px 0; }
+
+.chart { margin-top: 18px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font-family: "IBM Plex Mono", monospace; font-size: 10px; fill: var(--muted); }
+.chart .grid line { stroke: var(--rule-soft); }
+.chart rect:hover { opacity: 0.8; }
+details { margin-top: 12px; }
+summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+details .scroll { margin-top: 10px; max-height: 360px; overflow-y: auto; }
+details td.zero { color: var(--rule); }
+
+/* CAPI log */
+.log td { font-size: 13px; }
+.log .mono { font-size: 12px; color: var(--muted); }
+.ok { color: var(--qualified); } .fail { color: var(--junk); }
+.empty { color: var(--muted); text-align: center; padding: 28px; }
+#err { display: none; margin-top: 16px; padding: 12px 14px; border: 1px solid var(--junk); color: var(--junk); border-radius: 6px; }
+.tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--paper); font-size: 12px; padding: 6px 8px; border-radius: 4px; display: none; z-index: 5; }
+footer { margin-top: 40px; color: var(--muted); font-size: 12px; max-width: 640px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Lidlar hisoboti</h1>
+      <div class="meta"><span id="updated">Yuklanmoqda</span><span id="testmode"></span></div>
+    </div>
+    <div class="seg" id="period">
+      <button data-d="1">Bugun</button><button data-d="7" aria-pressed="true">7 kun</button><button data-d="30">30 kun</button><button data-d="0">Hammasi</button>
+    </div>
+  </header>
+  <div id="err"></div>
+
+  <h2>Mahsulotlar solishtirmasi</h2>
+  <div class="scroll"><table class="cmp">
+    <thead><tr><th>Mahsulot</th><th class="n">Lidlar</th><th class="n">Yangi</th><th class="n">Bog'lanildi</th><th class="n">Sifatli</th><th class="n">Sifatsiz</th><th class="n">Sotildi</th></tr></thead>
+    <tbody id="cmp"></tbody>
+  </table></div>
+
+  <h2>Reklamalar bo'yicha sifat</h2>
+  <div class="scroll"><table class="cmp">
+    <thead><tr><th>Reklama</th><th class="n">Sarf</th><th class="n">Lidlar</th><th class="n">Lid narxi</th><th class="n">Sifatli</th><th class="n">Sifatsiz</th><th class="n">Belgilanmagan</th><th class="n">Sifatli lid narxi</th></tr></thead>
+    <tbody id="ads"></tbody>
+  </table></div>
+
+  <h2>Mahsulotlar kunlar bo'yicha</h2>
+  <div id="products"></div>
+
+  <h2>Meta'ga yuborilgan eventlar</h2>
+  <div class="scroll"><table class="log">
+    <thead><tr><th>Vaqt</th><th>Mahsulot</th><th>Event</th><th>Lid</th><th>Kim belgiladi</th><th>Meta javobi</th></tr></thead>
+    <tbody id="log"></tbody>
+  </table></div>
+
+  <footer>
+    Lidlar ariza kelgan kun bo'yicha sanaladi. Sifatli, sifatsiz va sotildi raqamlari lidning hozirgi statusi, u Telegramda belgilangan kun bo'yicha.
+    Masalan, dushanba sifatli deb, seshanba sotildi deb belgilangan lid faqat seshanbadagi sotuvga tushadi. Ma'lumot har 30 soniyada yangilanadi.
+    Reklamalar jadvalida lidlar kelgan kuni bo'yicha, statusi hozirgi holatda. Sarf Meta'dan har 30 daqiqada olinadi va faqat bot ishga tushgan kundan boshlab hisoblanadi.
+  </footer>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ST = [
+  { k: 'new', l: 'Yangi' }, { k: 'contacted', l: 'Jarayonda' }, { k: 'qualified', l: 'Sifatli' },
+  { k: 'junk', l: 'Sifatsiz' }, { k: 'sold', l: 'Sotildi' },
+];
+const CHART_ST = ['qualified', 'junk', 'sold'];
+const label = (k) => ST.find((s) => s.k === k).l;
+const productName = (form) => (form || 'Nomaʼlum forma').split(/[\s|]/)[0];
+let D = null, days = 7;
+
+const tz = () => D.tz_offset_hours * 3600;
+const dayKey = (ts) => Math.floor((ts + tz()) / 86400);
+const p2 = (n) => String(n).padStart(2, '0');
+function dayLabel(k, withYear) {
+  const d = new Date(k * 86400000);
+  return `${p2(d.getUTCDate())}.${p2(d.getUTCMonth() + 1)}` + (withYear ? `.${d.getUTCFullYear()}` : '');
+}
+function timeLabel(ts) {
+  const d = new Date((ts + tz()) * 1000);
+  return `${p2(d.getUTCDate())}.${p2(d.getUTCMonth() + 1)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`;
+}
+const pct = (a, b) => (b ? Math.round((a / b) * 100) + '%' : '');
+
+async function load() {
+  try {
+    const r = await fetch('/api/data', { cache: 'no-store' });
+    if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 160)}`);
+    D = await r.json();
+    // oraliq statuslar (ko'tarmadi, keyin, o'zi bog'lanadi, o'ylaydi, javobsiz) -> Jarayonda
+    for (const l of D.leads) if (['noanswer', 'callback', 'self', 'think', 'noreach'].includes(l.status)) l.status = 'contacted';
+    $('err').style.display = 'none';
+    render();
+    $('updated').textContent = 'Yangilandi ' + new Date().toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    $('testmode').textContent = D.test_mode ? ' · bot TEST rejimida' : '';
+  } catch (e) {
+    $('err').textContent = 'Bot bilan aloqa yo‘q: ' + e.message;
+    $('err').style.display = 'block';
+  }
+}
+
+function range() {
+  const today = dayKey(Date.now() / 1000);
+  if (days) return [today - days + 1, today];
+  const first = Math.min(today, ...D.leads.map((l) => dayKey(l.created_time)));
+  return [Math.max(first, today - 89), today];
+}
+
+function render() {
+  const [from, to] = range();
+  const products = {};
+  for (const l of D.leads) {
+    const name = productName(l.form_name);
+    (products[name] ||= { name, form: l.form_name, leads: [] }).leads.push(l);
+  }
+  const list = Object.values(products).sort((a, b) => a.name.localeCompare(b.name));
+
+  const inRange = (ts) => ts && dayKey(ts) >= from && dayKey(ts) <= to;
+  for (const p of list) {
+    p.created = p.leads.filter((l) => inRange(l.created_time));
+    p.count = Object.fromEntries(ST.map((s) => [s.k, 0]));
+    // Yangi va bog'lanildi — shu davrda kelgan lidlar ichida; qolganlari — shu davrda belgilangan statuslar
+    for (const l of p.created) if (l.status === 'new' || l.status === 'contacted') p.count[l.status]++;
+    for (const l of p.leads) if (CHART_ST.includes(l.status) && inRange(l.status_at || l.created_time)) p.count[l.status]++;
+  }
+
+  const sum = (k) => list.reduce((a, p) => a + (k === 'leads' ? p.created.length : p.count[k]), 0);
+  const row = (name, n, c, cls = '') => `<tr class="${cls}"><td>${esc(name)}</td><td class="n">${n}</td>` +
+    ST.map((s) => `<td class="n">${c(s.k)}${['qualified', 'junk', 'sold'].includes(s.k) && c(s.k) ? `<span class="pct">${pct(c(s.k), n)}</span>` : ''}</td>`).join('') + '</tr>';
+  $('cmp').innerHTML = list.length
+    ? list.map((p) => row(p.name, p.created.length, (k) => p.count[k])).join('') + (list.length > 1 ? row('Jami', sum('leads'), sum, 'total') : '')
+    : '<tr><td colspan="7" class="empty">Lid yo‘q</td></tr>';
+
+  renderAds(inRange, from, to);
+  $('products').innerHTML = list.map((p, i) => productBlock(p, i, from, to)).join('');
+  renderLog(inRange);
+}
+
+const money = (v) => '$' + v.toFixed(2);
+const dateKey = (d) => Math.floor(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) / 86400000);
+
+function renderAds(inRange, from, to) {
+  const ads = {};
+  for (const l of D.leads) {
+    if (!inRange(l.created_time)) continue;
+    const key = l.ad_id || `${l.campaign_name}|${l.ad_name}`;
+    const a = (ads[key] ||= { camp: l.campaign_name || 'Nomaʼlum', ad: l.ad_name || '—', id: l.ad_id, n: 0, qualified: 0, junk: 0, new: 0, spend: 0 });
+    a.n++;
+    if (l.status === 'qualified' || l.status === 'sold') a.qualified++;
+    else if (l.status === 'junk') a.junk++;
+    else if (l.status === 'new') a.new++;
+  }
+  // Sarf faqat bot lidlarni yig'a boshlagan kundan (undan oldingi lidlar bazada yo'q)
+  const start = Math.max(from, Math.min(...D.leads.map((l) => dayKey(l.created_time))));
+  for (const r of D.ad_spend || []) {
+    const k = dateKey(r.date);
+    if (k < start || k > to || !r.spend) continue;
+    const a = Object.values(ads).find((x) => x.id === r.ad_id);
+    if (a) a.spend += r.spend;
+  }
+  const list = Object.values(ads).sort((a, b) => b.n - a.n);
+  const cpl = (a) => (a.spend && a.n ? money(a.spend / a.n) : '—');
+  const cpq = (a) => (a.spend && a.qualified ? money(a.spend / a.qualified) : a.spend ? '∞' : '—');
+  $('ads').innerHTML = list.length ? list.map((a) => `<tr>
+    <td>${esc(a.ad)}<div class="pct" style="margin:0">${esc(a.camp)}</div></td>
+    <td class="n">${a.spend ? money(a.spend) : '—'}</td><td class="n">${a.n}</td><td class="n">${cpl(a)}</td>
+    <td class="n">${a.qualified}<span class="pct">${pct(a.qualified, a.n)}</span></td>
+    <td class="n">${a.junk}<span class="pct">${pct(a.junk, a.n)}</span></td>
+    <td class="n">${a.new}</td><td class="n"><b>${cpq(a)}</b></td>
+  </tr>`).join('') : '<tr><td colspan="8" class="empty">Lid yo‘q</td></tr>';
+}
+
+function productBlock(p, i, from, to) {
+  const n = p.created.length, c = p.count;
+  const total = ST.reduce((a, s) => a + c[s.k], 0) || 1;
+  const stats = [['Lidlar', n], ['Jarayonda', c.contacted], ['Sifatli', c.qualified, pct(c.qualified, n)],
+    ['Sifatsiz', c.junk, pct(c.junk, n)], ['Sotildi', c.sold, pct(c.sold, n)], ['Belgilanmagan', c.new]];
+  return `<section class="product">
+    <div class="product-head"><h3>${esc(p.name)}</h3><span class="form">Forma: ${esc(p.form)}</span></div>
+    <div class="stats">${stats.map(([l, v, pc]) => `<div class="stat"><div class="v num">${v}</div><div class="l">${l}${pc ? ` · ${pc}` : ''}</div></div>`).join('')}</div>
+    <div class="split">${ST.map((s) => c[s.k] ? `<i style="width:${(c[s.k] / total) * 100}%;background:var(--${s.k})" title="${label(s.k)}: ${c[s.k]}"></i>` : '').join('')}</div>
+    ${chart(p, from, to)}
+    <details><summary>Kunlar bo'yicha raqamlar</summary>${dailyTable(p, from, to)}</details>
+  </section>`;
+}
+
+function daily(p, from, to) {
+  const rows = {};
+  for (let k = from; k <= to; k++) rows[k] = { leads: 0, qualified: 0, junk: 0, sold: 0 };
+  for (const l of p.leads) {
+    const lk = dayKey(l.created_time);
+    if (rows[lk]) rows[lk].leads++;
+    if (CHART_ST.includes(l.status)) {
+      const sk = dayKey(l.status_at || l.created_time);
+      if (rows[sk]) rows[sk][l.status]++;
+    }
+  }
+  return rows;
+}
+
+function chart(p, from, to) {
+  const rows = daily(p, from, to), keys = Object.keys(rows).map(Number);
+  const n = keys.length, W = 1000, H = 190, padL = 28, padB = 22, top = 8;
+  const max = Math.max(1, ...keys.map((k) => Math.max(rows[k].leads, CHART_ST.reduce((a, s) => a + rows[k][s], 0))));
+  const step = Math.max(1, Math.ceil(max / 4)), yMax = step * Math.ceil(max / step);
+  const y = (v) => top + (H - top - padB) * (1 - v / yMax);
+  const slot = (W - padL) / n, bw = Math.min(26, slot * 0.34);
+  let g = '<g class="grid">';
+  for (let v = 0; v <= yMax; v += step) g += `<line x1="${padL}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${padL - 6}" y="${y(v) + 3}" text-anchor="end">${v}</text>`;
+  g += '</g>';
+  let bars = '';
+  const every = Math.ceil(n / 12);
+  keys.forEach((k, i) => {
+    const x = padL + i * slot + slot / 2, r = rows[k];
+    const tipText = `${dayLabel(k, true)} · lidlar ${r.leads}, sifatli ${r.qualified}, sifatsiz ${r.junk}, sotildi ${r.sold}`;
+    if (r.leads) bars += `<rect x="${x - bw - 1}" y="${y(r.leads)}" width="${bw}" height="${y(0) - y(r.leads)}" fill="var(--new)" data-tip="${tipText}"/>`;
+    let acc = 0;
+    for (const s of CHART_ST) {
+      if (!r[s]) continue;
+      bars += `<rect x="${x + 1}" y="${y(acc + r[s])}" width="${bw}" height="${y(acc) - y(acc + r[s])}" fill="var(--${s})" data-tip="${tipText}"/>`;
+      acc += r[s];
+    }
+    if (i % every === 0 || i === n - 1) bars += `<text x="${x}" y="${H - 6}" text-anchor="middle">${dayLabel(k)}</text>`;
+  });
+  return `<div class="chart"><div class="legend">
+      <span><span class="sw" style="background:var(--new)"></span>Kelgan lidlar</span>
+      ${CHART_ST.map((s) => `<span><span class="sw" style="background:var(--${s})"></span>${label(s)}</span>`).join('')}
+    </div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(p.name)} kunlik grafik">${g}${bars}</svg></div>`;
+}
+
+function dailyTable(p, from, to) {
+  const rows = daily(p, from, to), keys = Object.keys(rows).map(Number).reverse();
+  const cell = (v) => `<td class="n ${v ? '' : 'zero'}">${v}</td>`;
+  return `<div class="scroll"><table><thead><tr><th>Sana</th><th class="n">Lidlar</th><th class="n">Sifatli</th><th class="n">Sifatsiz</th><th class="n">Sotildi</th></tr></thead><tbody>
+    ${keys.map((k) => `<tr><td class="mono">${dayLabel(k, true)}</td>${cell(rows[k].leads)}${cell(rows[k].qualified)}${cell(rows[k].junk)}${cell(rows[k].sold)}</tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+function renderLog(inRange) {
+  const ev = D.events.filter((e) => inRange(e.at)).slice(0, 200);
+  const stKey = Object.fromEntries(D.statuses.map((s) => [s.event_name, s.key]));
+  $('log').innerHTML = ev.length ? ev.map((e) => `<tr>
+    <td class="mono">${timeLabel(e.at)}</td>
+    <td>${esc(productName(e.form_name))}</td>
+    <td><span class="sw" style="background:var(--${stKey[e.event_name] || 'new'})"></span>${esc(e.event_name)}</td>
+    <td>${esc(e.name || '—')} <span class="mono">${esc(e.lead_id)}</span></td>
+    <td>${esc(e.user === 'system' ? 'Bot (yangi lid)' : e.user)}</td>
+    <td>${e.capi_ok ? '<span class="ok">Qabul qilindi</span>' : `<span class="fail" title="${esc(e.error)}">Xato, qayta yuboriladi</span>`}</td>
+  </tr>`).join('') : '<tr><td colspan="6" class="empty">Bu davrda event yo‘q</td></tr>';
+}
+
+$('period').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  days = +b.dataset.d;
+  for (const x of $('period').children) x.setAttribute('aria-pressed', x === b);
+  if (D) render();
+});
+document.addEventListener('mousemove', (e) => {
+  const t = e.target.dataset?.tip, tip = $('tip');
+  if (!t) return (tip.style.display = 'none');
+  tip.textContent = t;
+  tip.style.display = 'block';
+  tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px';
+  tip.style.top = e.clientY + 14 + 'px';
+});
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>

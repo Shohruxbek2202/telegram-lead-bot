@@ -1,0 +1,6 @@
+dashboard
+data
+.venv
+Dockerfile
+.env
+*.md
